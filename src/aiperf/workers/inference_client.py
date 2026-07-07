@@ -145,11 +145,19 @@ class InferenceClient(AIPerfLifecycleMixin):
             # excluded by the dataset-load guard, so it is not handled here.
             endpoint = self.model_endpoint.endpoint
             if endpoint.use_dynamo_conv_aware_routing:
+                # Experiment: key sticky affinity on the agent-tree ROOT so
+                # subagent children co-locate with the parent's shared prefix
+                # (our stack has no kv-events overlap index, so unbound child
+                # first-turns otherwise scatter). A shared key must not be torn
+                # down while siblings run: children always bind, never close;
+                # only the root conversation's final turn closes the tree.
+                _root = getattr(request_info, "root_correlation_id", None)
+                _is_child = bool(_root) and _root != request_info.x_correlation_id
                 formatted_payload = merge_session_control(
                     formatted_payload,
                     build_session_control(
-                        session_id=request_info.x_correlation_id,
-                        is_final_turn=request_info.is_final_turn,
+                        session_id=_root or request_info.x_correlation_id,
+                        is_final_turn=request_info.is_final_turn and not _is_child,
                         timeout_seconds=endpoint.dynamo_session_timeout_seconds,
                     ),
                 )
