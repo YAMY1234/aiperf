@@ -29,6 +29,7 @@ def build_session_control(
     session_id: str,
     is_final_turn: bool,
     timeout_seconds: int,
+    parent_session_id: str | None = None,
 ) -> dict[str, Any]:
     """Build the ``nvext.session_control`` block for a single request.
 
@@ -53,6 +54,8 @@ def build_session_control(
     shared prefix.
     """
     session_control: dict[str, Any] = {"session_id": session_id}
+    if parent_session_id and parent_session_id != session_id:
+        session_control["parent_session_id"] = parent_session_id
     if is_final_turn:
         session_control["action"] = "close"
     else:

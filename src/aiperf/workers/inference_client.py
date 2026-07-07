@@ -151,6 +151,7 @@ class InferenceClient(AIPerfLifecycleMixin):
                         session_id=request_info.x_correlation_id,
                         is_final_turn=request_info.is_final_turn,
                         timeout_seconds=endpoint.dynamo_session_timeout_seconds,
+                        parent_session_id=request_info.parent_correlation_id,
                     ),
                 )
         # Canonicalise to bytes and stash on request_info. Two wins: (1) the
